@@ -2,6 +2,7 @@ $owner = "Forgata"
 $repo = "quicky4me"
 $zipName = "latest.zip"
 $exeName = "quicky.exe"
+procName = [System.IO.Path]::GetFileNameWithoutExtension($exeName)
 
 $ProgressPreference = 'SilentlyContinue'
 $baseDir = $PSScriptRoot
@@ -9,6 +10,10 @@ $appDir = Join-Path $baseDir "app"
 $versionFile = Join-Path $baseDir "current_v.txt"
 $zipPath = Join-Path $baseDir $zipName
 
+# check folder
+if (-not (Test-Path $baseDir)) { New-Item -ItemType Directory -Path $baseDir -Force | Out-Null }
+
+$updated = $false
 
 try {
     Write-Host "quicky4me checking for updates ..." -ForegroundColor Green
@@ -24,10 +29,13 @@ try {
     }
 
     # update
-    if ($latestTag -ne $currentTag) {
+    if (($latestTag -ne $currentTag) -or (-not (Test-Path $appDir))) {
         Write-Host "New version found ($latestTag). Downloading..." -ForegroundColor Yellow
         $downloadUrl = "https://github.com/$owner/$repo/releases/latest/download/$zipName"
         Invoke-WebRequest -Uri $downloadUrl -OutFile $zipPath
+
+        Get-Process -Name $procName -ErrorAction SilentlyContinue | Stop-Process -Force
+        Start-Sleep -Seconds 1
 
         #folder delete
         if (Test-Path $appDir) {
@@ -43,24 +51,31 @@ try {
         #save new tag
         Set-Content -Path $versionFile -Value $latestTag
         Write-Host "Updated to $latestTag!" -ForegroundColor Green
-
+        $updated = $true
     }
 
 }
 catch {
-    Write-Warning "Update check failed: $($_.Exception.Message)"
-    Write-Warning "Attempting to launch existing version..."
+    # Write-Warning "Update check failed: $($_.Exception.Message)"
+    # Write-Warning "Attempting to launch existing version..."
 }
+
+$isRunning = Get-Process -Name $procName -ErrorAction SilentlyContinue
 
 #running
-$exeFile = Get-ChildItem -Path $appDir -Filter $exeName -Recurse | Select-Object -First 1
 
-if ($exeFile) {
-    Write-Host "Starting $($exeFile.Name)..." -ForegroundColor Cyan
-    Start-Process -FilePath $exeFile.FullName -WorkingDirectory $exeFile.DirectoryName
+# $exeFile = Get-ChildItem -Path $appDir -Filter $exeName -Recurse | Select-Object -First 1
 
-}
-else {
-    Write-Error "Could not find $exeName in $appDir. Initial download may have failed."
-    Pause
+$isRunning = Get-Process -Name $procName -ErrorAction SilentlyContinue
+if ($updated -or (-not $isRunning)) {
+    $exeFile = Get-ChildItem -Path $appDir -Filter $exeName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($exeFile) {
+        Write-Host "Starting $($exeFile.Name)..." -ForegroundColor Cyan
+        Start-Process -FilePath $exeFile.FullName -WorkingDirectory $exeFile.DirectoryName
+
+    }
+    else {
+        Write-Error "Could not find $exeName in $appDir. Initial download may have failed."
+        Pause
+    }
 }

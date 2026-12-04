@@ -2,7 +2,7 @@ $owner = "Forgata"
 $repo = "quicky4me"
 $zipName = "latest.zip"
 $exeName = "quicky.exe"
-procName = [System.IO.Path]::GetFileNameWithoutExtension($exeName)
+$procName = [System.IO.Path]::GetFileNameWithoutExtension($exeName)
 
 $ProgressPreference = 'SilentlyContinue'
 $baseDir = $PSScriptRoot

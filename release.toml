@@ -1,0 +1,10 @@
+release = true
+publish = false
+tag-name = "v{{version}}"
+
+# Builds the release .exe and creates the Latest GitHub release automatically
+pre-release-hook = [
+  "powershell",
+  "-Command",
+  "cargo build --release; gh release create v{{version}} target/release/quicky4me.exe --title 'v{{version}}' --latest --notes 'Release v{{version}}'"
+]

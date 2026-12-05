@@ -65,26 +65,69 @@ catch {
 # $exeFile = Get-ChildItem -Path $appDir -Filter $exeName -Recurse | Select-Object -First 1
 
 $isRunning = Get-Process -Name $procName -ErrorAction SilentlyContinue
+$exeFile = Get-ChildItem -Path $appDir -Filter $exeName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 
 if ($updated -or (-not $isRunning)) {
-    $exeFile = Get-ChildItem -Path $appDir -Filter $exeName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($exeFile) {
         Write-Host "Starting $($exeFile.Name)..." -ForegroundColor Cyan
         Start-Process -FilePath $exeFile.FullName -WorkingDirectory $exeFile.DirectoryName
-
-        # shortcut creation
-        $targetPath = Join-Path $exeFile.DirectoryName $exeFile.Name
-        $shortcutPath = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\quicky4me.lnk"
-
-        $WScriptShell = New-Object -ComObject WScript.Shell
-        $shortcut = $WScriptShell.CreateShortcut($shortcutPath)
-        $shortcut.TargetPath = $targetPath
-        $shortcut.Save()
-
-
     }
     else {
         Write-Error "Could not find $exeName in $appDir. Initial download may have failed."
         Pause
     }
+}
+
+if ($exeFile) {
+    # shortcut creation
+    $targetPath = Join-Path $exeFile.DirectoryName $exeFile.Name
+    if (-not ("Quicky4Me.KnownFolders" -as [type])) {
+        Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+
+namespace Quicky4Me
+{
+    public static class KnownFolders
+    {
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        public static extern int SHGetKnownFolderPath(
+            [MarshalAs(UnmanagedType.LPStruct)] Guid rfid,
+            uint dwFlags,
+            IntPtr hToken,
+            out IntPtr pszPath);
+
+        [DllImport("ole32.dll")]
+        public static extern void CoTaskMemFree(IntPtr pv);
+    }
+}
+'@
+    }
+
+    $folderIdPrograms = [Guid]"A77F5D77-2E2B-44C3-A6A2-ABA601054A51"
+    $programsPathPtr = [IntPtr]::Zero
+    $knownFolderResult = [Quicky4Me.KnownFolders]::SHGetKnownFolderPath(
+        $folderIdPrograms,
+        0,
+        [IntPtr]::Zero,
+        [ref]$programsPathPtr
+    )
+
+    if ($knownFolderResult -ne 0) {
+        throw "Could not resolve the FOLDERID_Programs location (HRESULT $knownFolderResult)."
+    }
+
+    try {
+        $programsPath = [Runtime.InteropServices.Marshal]::PtrToStringUni($programsPathPtr)
+    }
+    finally {
+        [Quicky4Me.KnownFolders]::CoTaskMemFree($programsPathPtr)
+    }
+
+    $shortcutPath = Join-Path $programsPath "quicky4me.lnk"
+
+    $WScriptShell = New-Object -ComObject WScript.Shell
+    $shortcut = $WScriptShell.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath = $targetPath
+    $shortcut.Save()
 }

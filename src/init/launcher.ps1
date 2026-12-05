@@ -1,6 +1,6 @@
 $owner = "Forgata"
 $repo = "quicky4me"
-$zipName = "latest.zip"
+$releaseExeName = "quicky4me.exe"
 $exeName = "quicky.exe"
 $procName = [System.IO.Path]::GetFileNameWithoutExtension($exeName)
 
@@ -8,7 +8,7 @@ $ProgressPreference = 'SilentlyContinue'
 $baseDir = $PSScriptRoot
 $appDir = Join-Path $baseDir "app"
 $versionFile = Join-Path $baseDir "current_v.txt"
-$zipPath = Join-Path $baseDir $zipName
+$downloadPath = Join-Path $baseDir $exeName
 
 # check folder
 if (-not (Test-Path $baseDir)) { New-Item -ItemType Directory -Path $baseDir -Force | Out-Null }
@@ -29,10 +29,10 @@ try {
     }
 
     # update
-    if (($latestTag -ne $currentTag) -or (-not (Test-Path $appDir))) {
+    if (($latestTag -ne $currentTag) -or (-not (Test-Path (Join-Path $appDir $exeName)))) {
         Write-Host "New version found ($latestTag). Downloading..." -ForegroundColor Yellow
-        $downloadUrl = "https://github.com/$owner/$repo/releases/latest/download/$zipName"
-        Invoke-WebRequest -Uri $downloadUrl -OutFile $zipPath
+        $downloadUrl = "https://github.com/$owner/$repo/releases/latest/download/$releaseExeName"
+        Invoke-WebRequest -Uri $downloadUrl -OutFile $downloadPath
 
         Get-Process -Name $procName -ErrorAction SilentlyContinue | Stop-Process -Force
         Start-Sleep -Seconds 1
@@ -43,10 +43,8 @@ try {
             Remove-Item -Path $appDir -Recurse -Force
         }
 
-        #extract new zip
-        Write-Host "Extracting new ZIP ($latestTag) ..." -ForegroundColor Green
-        Expand-Archive -Path $zipPath -DestinationPath $appDir -Force
-        Remove-Item -Path $zipPath -Force
+        New-Item -ItemType Directory -Path $appDir -Force | Out-Null
+        Move-Item -Path $downloadPath -Destination (Join-Path $appDir $exeName) -Force
 
         #save new tag
         Set-Content -Path $versionFile -Value $latestTag

@@ -102,27 +102,27 @@ namespace Quicky4Me
 '@
     }
 
-    $folderIdPrograms = [Guid]"A77F5D77-2E2B-44C3-A6A2-ABA601054A51"
-    $programsPathPtr = [IntPtr]::Zero
+    $folderIdStartup = [Guid]"B97D20BB-F46A-4C97-BA10-5E3608430854"
+    $startupPathPtr = [IntPtr]::Zero
     $knownFolderResult = [Quicky4Me.KnownFolders]::SHGetKnownFolderPath(
-        $folderIdPrograms,
+        $folderIdStartup,
         0,
         [IntPtr]::Zero,
-        [ref]$programsPathPtr
+        [ref]$startupPathPtr
     )
 
     if ($knownFolderResult -ne 0) {
-        throw "Could not resolve the FOLDERID_Programs location (HRESULT $knownFolderResult)."
+        throw "Could not resolve the FOLDERID_Startup location (HRESULT $knownFolderResult)."
     }
 
     try {
-        $programsPath = [Runtime.InteropServices.Marshal]::PtrToStringUni($programsPathPtr)
+        $startupPath = [Runtime.InteropServices.Marshal]::PtrToStringUni($startupPathPtr)
     }
     finally {
-        [Quicky4Me.KnownFolders]::CoTaskMemFree($programsPathPtr)
+        [Quicky4Me.KnownFolders]::CoTaskMemFree($startupPathPtr)
     }
 
-    $shortcutPath = Join-Path $programsPath "quicky4me.lnk"
+    $shortcutPath = Join-Path $startupPath "quicky4me.lnk"
 
     $WScriptShell = New-Object -ComObject WScript.Shell
     $shortcut = $WScriptShell.CreateShortcut($shortcutPath)

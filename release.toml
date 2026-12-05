@@ -1,17 +1,9 @@
 release = true
 publish = false
-tag-name = "v{{version}}"
+tag = false
 
-# 1. Build the .exe before creating the release commit/tag (aborts cleanly if build fails)
 pre-release-hook = [
   "powershell",
   "-Command",
-  "$ErrorActionPreference = 'Stop'; cargo build --release"
-]
-
-# 2. Upload the compiled .exe after the tag is pushed to GitHub
-post-release-hook = [
-  "powershell",
-  "-Command",
-  "$ErrorActionPreference = 'Stop'; gh release create v{{version}} target/release/quicky4me.exe --title 'v{{version}}' --latest --notes 'Release v{{version}}'"
+  "$ErrorActionPreference = 'Stop'; cargo build --release; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; gh release create v{{version}} target/release/quicky4me.exe --title 'v{{version}}' --latest --notes 'Release v{{version}}'"
 ]

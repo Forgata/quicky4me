@@ -60,18 +60,27 @@ catch {
     # Write-Warning "Attempting to launch existing version..."
 }
 
-$isRunning = Get-Process -Name $procName -ErrorAction SilentlyContinue
-
 #running
 
 # $exeFile = Get-ChildItem -Path $appDir -Filter $exeName -Recurse | Select-Object -First 1
 
 $isRunning = Get-Process -Name $procName -ErrorAction SilentlyContinue
+
 if ($updated -or (-not $isRunning)) {
     $exeFile = Get-ChildItem -Path $appDir -Filter $exeName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($exeFile) {
         Write-Host "Starting $($exeFile.Name)..." -ForegroundColor Cyan
         Start-Process -FilePath $exeFile.FullName -WorkingDirectory $exeFile.DirectoryName
+
+        # shortcut creation
+        $targetPath = Join-Path $exeFile.DirectoryName $exeFile.Name
+        $shortcutPath = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\quicky4me.lnk"
+
+        $WScriptShell = New-Object -ComObject WScript.Shell
+        $shortcut = $WScriptShell.CreateShortcut($shortcutPath)
+        $shortcut.TargetPath = $targetPath
+        $shortcut.Save()
+
 
     }
     else {

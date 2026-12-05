@@ -2,7 +2,7 @@
 
 mod eframe_controller;
 
-use eframe::egui::{self, Color32, RichText};
+use eframe::egui;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -25,7 +25,7 @@ fn main() -> Result<(), eframe::Error> {
             options,
             Box::new(move |cc| {
                 let decoded_image =
-                    image::load_from_memory(include_bytes!("image1.png"))?.thumbnail(2048, 2048);
+                    image::load_from_memory(include_bytes!("image1.jpg"))?.thumbnail(2048, 2048);
                 let rgba_image = decoded_image.to_rgba8();
                 let image = egui::ColorImage::from_rgba_unmultiplied(
                     [rgba_image.width() as usize, rgba_image.height() as usize],

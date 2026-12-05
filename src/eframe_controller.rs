@@ -1,4 +1,7 @@
-use eframe::App;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use eframe::egui::{self, Color32, RichText};
 
 pub struct PopupApp {
     pub image_texture: egui::TextureHandle,
